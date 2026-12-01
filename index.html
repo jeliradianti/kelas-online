@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kelas Online</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b2030;--mu:#667085;--pr:#2f5bea;--bd:#e3e6ee;--ok:#12805c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1b1e28;--tx:#eceef5;--mu:#9aa1b5;--pr:#7b9bff;--bd:#2b3040;--ok:#4cd2a0}}
+:root[data-theme="dark"]{--bg:#12141b;--card:#1b1e28;--tx:#eceef5;--mu:#9aa1b5;--pr:#7b9bff;--bd:#2b3040;--ok:#4cd2a0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:0 0 12px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:0 0 2px}
+.mu{color:var(--mu);font-size:13px}
+input,textarea,select{width:100%;box-sizing:border-box;padding:10px;margin:4px 0 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--bd)}
+button.d{background:transparent;color:#d33;padding:2px 6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+.ok{color:var(--ok);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+#err{color:#d33;font-size:13px;min-height:18px}
+a{color:var(--pr)}
+</style></head><body><div class="w" id="app"></div>
+<script>
+const K='kelas_db',S='kelas_ses';
+const tgl=()=>new Date().toLocaleDateString('id-ID');
+const seed={users:[{id:1,role:'guru',nama:'Bu Sari',email:'guru@demo.com',pw:'guru123'},{id:2,role:'siswa',nama:'Andi',email:'siswa@demo.com',pw:'siswa123'}],
+materi:[{id:1,judul:'Pengantar Aljabar',mapel:'Matematika',isi:'Aljabar memakai simbol untuk mewakili bilangan. Contoh: x + 3 = 7, maka x = 4.',link:'',tgl:tgl()}],
+tugas:[{id:1,judul:'Latihan Soal Aljabar',desk:'Selesaikan 5 soal persamaan linear satu variabel.',dl:'2026-12-15'}],
+kumpul:[],jadwal:[{id:1,hari:'Senin',jam:'07.30 - 09.00',mapel:'Matematika',guru:'Bu Sari'}],info:[{id:1,judul:'Jadwal Ujian Semester',isi:'Ujian akhir semester dimulai 14 Desember 2026. Persiapkan diri dengan baik.',tgl:tgl()}]};
+let db=null;try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!db)db=seed;if(!db.jadwal)db.jadwal=seed.jadwal;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
+let me=null;try{me=db.users.find(u=>u.id==localStorage.getItem(S))||null}catch(e){}
+let tab='info',mode='login';
+const $=id=>document.getElementById(id);
+const v=id=>($(id)?$(id).value.trim():'');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const err=m=>{$('err').textContent=m};
+const guru=()=>me&&me.role==='guru';
+
+function authView(){
+ return `<div class="card" style="margin-top:8vh"><h1>📚 Kelas Online</h1>
+ <p class="mu">Belajar dan mengajar jadi lebih mudah.</p>
+ <div class="row" style="margin-bottom:10px"><button class="${mode=='login'?'':'g'}" onclick="mode='login';render()">Masuk</button><button class="${mode=='reg'?'':'g'}" onclick="mode='reg';render()">Daftar</button></div>
+ ${mode=='reg'?`<label class="mu">Daftar sebagai</label><select id="role"><option value="siswa">Siswa</option><option value="guru">Guru</option></select><input id="nama" placeholder="Nama lengkap">`:''}
+ <input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Kata sandi">
+ <div id="err"></div><button onclick="${mode=='login'?'login()':'reg()'}" style="width:100%">${mode=='login'?'Masuk':'Buat Akun'}</button>
+ <p class="mu">Akun demo: guru@demo.com / guru123 • siswa@demo.com / siswa123</p></div>`}
+function login(){
+ const u=db.users.find(x=>x.email==v('email').toLowerCase()&&x.pw==v('pw'));
+ if(!u)return err('Email atau kata sandi salah.');
+ me=u;try{localStorage.setItem(S,u.id)}catch(e){}tab='info';render()}
+function reg(){
+ const e=v('email').toLowerCase(),n=v('nama'),p=v('pw');
+ if(!n||!e||p.length<6)return err('Lengkapi data; kata sandi minimal 6 karakter.');
+ if(db.users.some(x=>x.email==e))return err('Email sudah terdaftar.');
+ const u={id:Date.now(),role:v('role'),nama:n,email:e,pw:p};
+ db.users.push(u);save();me=u;try{localStorage.setItem(S,u.id)}catch(x){}tab='info';render()}
+function logout(){me=null;try{localStorage.removeItem(S)}catch(e){}render()}
+
+function infoView(){
+ return (guru()?`<div class="card"><h2>Buat Pengumuman</h2><input id="a1" placeholder="Judul"><textarea id="a2" rows="3" placeholder="Isi informasi"></textarea><button onclick="add('info')">Terbitkan</button></div>`:'')+
+ [...db.info].reverse().map(i=>`<div class="card"><div class="row"><h3 style="flex:1">${esc(i.judul)}</h3>${guru()?`<button class="d" onclick="del('info',${i.id})">Hapus</button>`:''}</div><div class="mu">${esc(i.tgl)}</div><p>${esc(i.isi)}</p></div>`).join('')||'<p class="mu">Belum ada informasi.</p>'}
+function materiView(){
+ return (guru()?`<div class="card"><h2>Tambah Materi</h2><input id="a1" placeholder="Judul materi"><input id="a2" placeholder="Mata pelajaran"><textarea id="a3" rows="4" placeholder="Isi materi"></textarea><input id="a4" placeholder="Tautan (video/dokumen), opsional"><button onclick="add('materi')">Simpan Materi</button></div>`:'')+
+ [...db.materi].reverse().map(m=>`<div class="card"><div class="row"><h3 style="flex:1">${esc(m.judul)}</h3>${guru()?`<button class="d" onclick="del('materi',${m.id})">Hapus</button>`:''}</div><span class="tag">${esc(m.mapel)}</span> <span class="mu">${esc(m.tgl)}</span><p style="white-space:pre-wrap">${esc(m.isi)}</p>${/^https?:\/\//.test(m.link)?`<a href="${esc(m.link)}" target="_blank" rel="noopener">Buka tautan materi</a>`:''}</div>`).join('')||'<p class="mu">Belum ada materi.</p>'}
+function tugasView(){
+ let h=guru()?`<div class="card"><h2>Buat Tugas</h2><input id="a1" placeholder="Judul tugas"><textarea id="a2" rows="3" placeholder="Petunjuk"></textarea><label class="mu">Batas waktu</label><input id="a3" type="date"><button onclick="add('tugas')">Terbitkan Tugas</button></div>`:'';
+ h+=[...db.tugas].reverse().map(t=>{
+  const ks=db.kumpul.filter(k=>k.tid==t.id);
+  let b='';
+  if(guru()){
+   b=`<div class="mu">${ks.length} pengumpulan</div>`+ks.map(k=>{const s=db.users.find(u=>u.id==k.uid);return `<div style="border-top:1px solid var(--bd);padding-top:8px;margin-top:8px"><b>${esc(s?s.nama:'Siswa')}</b> <span class="mu">${esc(k.tgl)}</span><p style="white-space:pre-wrap;margin:4px 0">${esc(k.jawab)}</p>${k.file?`<div class="mu">📎 ${esc(k.file)}</div>`:''}<div class="row"><input id="n${k.id}" type="number" min="0" max="100" placeholder="Nilai" value="${k.nilai??''}" style="margin:0"><button onclick="nilai(${k.id})">Simpan</button></div></div>`}).join('');
+  }else{
+   const k=ks.find(x=>x.uid==me.id);
+   b=k?`<p class="ok">✓ Sudah dikumpulkan (${esc(k.tgl)})</p><p style="white-space:pre-wrap">${esc(k.jawab)}</p>${k.file?`<div class="mu">📎 ${esc(k.file)}</div>`:''}<p>${k.nilai!=null&&k.nilai!==''?`Nilai: <b>${esc(k.nilai)}</b>`:'<span class="mu">Menunggu penilaian</span>'}</p>`
+   :`<textarea id="j${t.id}" rows="3" placeholder="Tulis jawaban"></textarea><input id="f${t.id}" type="file"><button onclick="kirim(${t.id})">Kumpulkan</button>`;
+  }
+  return `<div class="card"><div class="row"><h3 style="flex:1">${esc(t.judul)}</h3>${guru()?`<button class="d" onclick="del('tugas',${t.id})">Hapus</button>`:''}</div><div class="mu">Batas: ${esc(t.dl||'-')}</div><p>${esc(t.desk)}</p>${b}</div>`}).join('')||'<p class="mu">Belum ada tugas.</p>';
+ return h}
+
+const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function jadwalView(){
+ return (guru()?`<div class="card"><h2>Tambah Jadwal Belajar</h2><select id="jh">${HR.map(h=>`<option>${h}</option>`).join('')}</select><input id="jj" placeholder="Jam, contoh 07.30 - 09.00"><input id="jm" placeholder="Mata pelajaran"><input id="jg" placeholder="Nama guru" value="${esc(me.nama)}"><button onclick="addJ()">Simpan Jadwal</button></div>`:'')+
+ HR.map(h=>{const L=db.jadwal.filter(j=>j.hari==h);return L.length?`<div class="card"><h2>${h}</h2>${L.map(j=>`<div class="row" style="padding:4px 0"><span class="tag">${esc(j.jam)}</span><div style="flex:1"><b>${esc(j.mapel)}</b> <span class="mu">${esc(j.guru)}</span></div>${guru()?`<button class="d" onclick="del('jadwal',${j.id})">Hapus</button>`:''}</div>`).join('')}</div>`:''}).join('')||'<p class="mu">Belum ada jadwal.</p>'}
+function addJ(){
+ if(!v('jm')||!v('jj'))return alert('Jam dan mata pelajaran wajib diisi.');
+ db.jadwal.push({id:Date.now(),hari:v('jh'),jam:v('jj'),mapel:v('jm'),guru:v('jg')});save();render()}
+function add(t){
+ const a=[1,2,3,4].map(i=>v('a'+i)),id=Date.now();
+ if(!a[0])return alert('Judul wajib diisi.');
+ if(t=='info')db.info.push({id,judul:a[0],isi:a[1],tgl:tgl()});
+ if(t=='materi')db.materi.push({id,judul:a[0],mapel:a[1]||'Umum',isi:a[2],link:a[3],tgl:tgl()});
+ if(t=='tugas')db.tugas.push({id,judul:a[0],desk:a[1],dl:a[2]});
+ save();render()}
+function del(t,id){if(!confirm('Hapus item ini?'))return;db[t]=db[t].filter(x=>x.id!=id);save();render()}
+function kirim(tid){
+ const j=v('j'+tid),f=$('f'+tid).files[0];
+ if(!j&&!f)return alert('Isi jawaban atau pilih file.');
+ db.kumpul.push({id:Date.now(),tid,uid:me.id,jawab:j,file:f?f.name:'',tgl:tgl(),nilai:null});save();render()}
+function nilai(kid){const k=db.kumpul.find(x=>x.id==kid);k.nilai=v('n'+kid);save();render()}
+
+function render(){
+ const el=$('app');
+ if(!me){el.innerHTML=authView();return}
+ const T=[['info','Informasi'],['materi','Materi'],['tugas','Tugas'],['jadwal','Jadwal']];
+ el.innerHTML=`<div class="top"><div><h1>📚 Kelas Online</h1><div class="mu">${esc(me.nama)} • <span class="tag">${me.role=='guru'?'Guru':'Siswa'}</span></div></div><button class="g" onclick="logout()">Keluar</button></div>
+ <div class="tabs">${T.map(t=>`<button class="${tab==t[0]?'':'g'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+ ${tab=='info'?infoView():tab=='materi'?materiView():tab=='jadwal'?jadwalView():tugasView()}`}
+render();
+</script></body></html>
